@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Soundcard Studio</title>
+  <meta name="theme-color" content="#0e1726" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="icon-192.png" alt="Soundcard Studio" class="brand-icon" />
+        <div class="brand-text">
+          <h1>SOUNDCARD <span>STUDIO</span></h1>
+          <p id="statusText">Listo para grabar (con o sin pista)</p>
+        </div>
+      </div>
+      <div class="mini-meters">
+        <div class="mini-meter-row">
+          <span>MIC</span>
+          <div class="bar-bg"><div id="miniMicBar" class="bar-fill gold"></div></div>
+          <span id="miniMicVal">100%</span>
+        </div>
+        <div class="mini-meter-row">
+          <span>MÚS</span>
+          <div class="bar-bg"><div id="miniMusicBar" class="bar-fill green"></div></div>
+          <span id="miniMusicVal">85%</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="content">
+      <!-- TAB 0: CARGAR -->
+      <section id="tab-load" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">CARGAR ARCHIVO DE AUDIO</span>
+            <button id="btnClearTrack" class="btn-ghost hidden" title="Quitar pista">✕</button>
+          </div>
+          <label class="upload-zone" for="audioFileInput">
+            <input type="file" id="audioFileInput" accept="audio/*" hidden />
+            <div class="upload-icon">⬆</div>
+            <div id="trackFileName" class="upload-title">Toca para seleccionar una canción (MP3, WAV, M4A)</div>
+            <div class="upload-sub">También puedes grabar solo tu voz en la pestaña Grabar</div>
+          </label>
+
+          <canvas id="waveformCanvas" width="600" height="110" class="waveform"></canvas>
+
+          <div class="transport-row">
+            <button id="btnPlayPause" class="btn-play" disabled>▶</button>
+            <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" disabled />
+            <span id="trackTime" class="mono-time">0:00</span>
+          </div>
+
+          <div class="analysis-grid">
+            <div class="analysis-box">
+              <span class="analysis-label">TONO / KEY</span>
+              <span id="detectedKey" class="analysis-val">--</span>
+            </div>
+            <div class="analysis-box">
+              <span class="analysis-label">TEMPO</span>
+              <span id="detectedBpm" class="analysis-val">-- BPM</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div class="card-title">MODO KARAOKE (VOCAL REMOVER)</div>
+              <div class="sub-text">Cancelación de fase clásica (L - R) 100% en tu dispositivo</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleKaraoke" />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom: 10px;">
+            <div class="card-title">TONO Y TEMPO</div>
+            <button id="btnResetPitchTempo" class="btn-link">Restablecer</button>
+          </div>
+          <div class="control-block">
+            <div class="row-between">
+              <span class="label-sm">Tono (Pitch)</span>
+              <span id="pitchVal" class="val-gold">0 semitonos</span>
+            </div>
+            <input type="range" id="pitchSlider" min="-6" max="6" step="1" value="0" />
+          </div>
+          <div class="control-block">
+            <div class="row-between">
+              <span class="label-sm">Tempo (Velocidad)</span>
+              <span id="tempoVal" class="val-gold">100%</span>
+            </div>
+            <input type="range" id="tempoSlider" min="70" max="130" step="1" value="100" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 1: GRABAR -->
+      <section id="tab-record" class="tab-panel active">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">GRABACIÓN CON MICRÓFONO</span>
+            <div class="format-pills">
+              <button class="pill active" data-fmt="wav">WAV</button>
+              <button class="pill" data-fmt="webm">WEBM/AAC</button>
+            </div>
+          </div>
+
+          <div class="record-center">
+            <button id="btnRecord" class="btn-rec" aria-label="Grabar">
+              <span class="rec-inner"></span>
+            </button>
+            <div class="rec-meta">
+              <div id="recTimer" class="rec-timer">00:00:00</div>
+              <div id="recStateLabel" class="rec-sub">Listo para grabar</div>
+            </div>
+          </div>
+
+          <div class="vu-wrap">
+            <span class="vu-icon">🎤</span>
+            <div class="vu-meter" id="recVuMeter"></div>
+          </div>
+
+          <div class="row-between monitor-row">
+            <div>
+              <div class="label-md">Escucharme mientras canto</div>
+              <div class="sub-text">Usa audífonos con cable para evitar acoples</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleMonitor" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title" style="margin-bottom: 12px;">MEZCLA DE VOLÚMENES</div>
+          <div class="control-block">
+            <div class="row-between">
+              <span class="label-sm">Volumen Micrófono</span>
+              <span id="micVolVal" class="val-gold">100%</span>
+            </div>
+            <input type="range" id="micVolSlider" min="0" max="150" value="100" />
+          </div>
+          <div class="control-block">
+            <div class="row-between">
+              <span class="label-sm">Volumen Canción</span>
+              <span id="musicVolVal" class="val-gold">85%</span>
+            </div>
+            <input type="range" id="musicVolSlider" min="0" max="150" value="85" />
+          </div>
+        </div>
+
+        <div class="card" id="latestRecordingCard" style="display:none;">
+          <div class="card-title" style="margin-bottom: 8px;">ÚLTIMA GRABACIÓN</div>
+          <audio id="latestAudioPlayer" controls style="width:100%; height:36px;"></audio>
+          <a id="downloadLatestBtn" class="btn-save" download="soundcard_grabacion.wav">💾 Guardar en Dispositivo</a>
+        </div>
+      </section>
+
+      <!-- TAB 2: FX / EQ (Interfaz 3 - Rack de Estudio) -->
+      <section id="tab-fx" class="tab-panel">
+        <div class="section-banner">
+          <span class="val-gold">EFECTOS FX</span>
+          <span class="sub-text">Rack de Procesamiento (solo voz del micrófono)</span>
+        </div>
+
+        <!-- 1. Reducción de ruido -->
+        <div class="fx-strip active" id="strip-nr">
+          <div class="fx-left">
+            <div class="fx-name">REDUCCIÓN<br/>DE RUIDO</div>
+            <label class="switch">
+              <input type="checkbox" id="fxNrEnabled" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="fx-right">
+            <div class="row-between">
+              <span class="label-sm">Nivel de Reducción</span>
+              <span id="fxNrVal" class="val-gold">65%</span>
+            </div>
+            <input type="range" id="fxNrSlider" min="0" max="100" value="65" />
+            <div class="fx-note">Noise Gate suave para ruido ambiente</div>
+          </div>
+        </div>
+
+        <!-- 2. De-esser -->
+        <div class="fx-strip" id="strip-deesser">
+          <div class="fx-left">
+            <div class="fx-name">DE-ESSER</div>
+            <label class="switch">
+              <input type="checkbox" id="fxDeEsserEnabled" />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="fx-right">
+            <div class="row-between">
+              <span class="label-sm">Intensidad (6.2 kHz)</span>
+              <span id="fxDeEsserVal" class="val-gold">-6.0 dB</span>
+            </div>
+            <input type="range" id="fxDeEsserSlider" min="0" max="18" step="0.5" value="6" />
+            <div class="fx-note">Atenuación de sibilancias ("s", "sh")</div>
+          </div>
+        </div>
+
+        <!-- 3. Compresor Vocal -->
+        <div class="fx-strip active" id="strip-comp">
+          <div class="fx-left">
+            <div class="fx-name">COMPRESOR<br/>VOCAL</div>
+            <label class="switch">
+              <input type="checkbox" id="fxCompEnabled" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="fx-right">
+            <div class="dual-controls">
+              <div>
+                <div class="row-between"><span class="label-sm">Threshold</span><span id="fxCompThreshVal" class="val-gold">-18 dB</span></div>
+                <input type="range" id="fxCompThresh" min="-40" max="0" step="1" value="-18" />
+              </div>
+              <div>
+                <div class="row-between"><span class="label-sm">Ratio</span><span id="fxCompRatioVal" class="val-gold">3.5:1</span></div>
+                <input type="range" id="fxCompRatio" min="1" max="12" step="0.5" value="3.5" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Reverb -->
+        <div class="fx-strip active" id="strip-reverb">
+          <div class="fx-left">
+            <div class="fx-name">REVERB</div>
+            <label class="switch">
+              <input type="checkbox" id="fxReverbEnabled" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="fx-right">
+            <div class="dual-controls">
+              <div>
+                <div class="row-between"><span class="label-sm">Mix</span><span id="fxReverbMixVal" class="val-gold">35%</span></div>
+                <input type="range" id="fxReverbMix" min="0" max="100" value="35" />
+              </div>
+              <div>
+                <div class="row-between"><span class="label-sm">Decay</span><span id="fxReverbDecayVal" class="val-gold">1.8s</span></div>
+                <input type="range" id="fxReverbDecay" min="0.4" max="4.0" step="0.2" value="1.8" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Ecualizador 3 Bandas -->
+        <div class="fx-strip eq-strip active" id="strip-eq">
+          <div class="row-between" style="width:100%; margin-bottom:10px;">
+            <div class="fx-name" style="margin:0;">ECUALIZADOR 3 BANDAS (VOZ)</div>
+            <label class="switch">
+              <input type="checkbox" id="fxEqEnabled" checked />
+              <span class="slider-sw"></span>
+            </label>
+          </div>
+          <div class="eq-bands">
+            <div class="eq-band">
+              <span class="label-sm">GRAVES / BASS</span>
+              <input type="range" id="fxEqLow" min="-12" max="12" step="0.5" value="3.5" />
+              <span id="fxEqLowVal" class="val-gold">+3.5 dB</span>
+            </div>
+            <div class="eq-band">
+              <span class="label-sm">MEDIOS / MID</span>
+              <input type="range" id="fxEqMid" min="-12" max="12" step="0.5" value="-1.0" />
+              <span id="fxEqMidVal" class="val-gold">-1.0 dB</span>
+            </div>
+            <div class="eq-band">
+              <span class="label-sm">AGUDOS / TREBLE</span>
+              <input type="range" id="fxEqHigh" min="-12" max="12" step="0.5" value="4.0" />
+              <span id="fxEqHighVal" class="val-gold">+4.0 dB</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn" data-tab="tab-load">
+        <span class="nav-ico">☁</span>
+        <span>Cargar</span>
+      </button>
+      <button class="nav-btn active" data-tab="tab-record">
+        <span class="nav-ico">🎤</span>
+        <span>Grabar</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-fx">
+        <span class="nav-ico">🎚</span>
+        <span>FX / EQ</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
